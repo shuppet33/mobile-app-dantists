@@ -1,0 +1,19 @@
+{
+    "extends": "expo/tsconfig.base",
+    "compilerOptions": {
+        "strict": true,
+        "paths": {
+            "@/*": ["./src/*"],
+            "@/assets/*": ["./assets/*"],
+            "$screens/*": ["./src/screens/*"],
+            "$components/*": ["./src/components/*"],
+            "$hooks/*": ["./src/hooks/*"],
+            "$services/*": ["./src/services/*"],
+            "$mocks/*": ["./src/mocks/*"],
+            "$constants/*": ["./src/constants/*"],
+            "$utils/*": ["./src/utils/*"],
+            "$store/*": ["./src/store/*"]
+        }
+    },
+    "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"]
+}
