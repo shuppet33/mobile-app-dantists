@@ -1,18 +1,44 @@
-export type Doctor = {
-    id: string;
-    fullName: string;
-    specialization: string;
-    category: string;
-    experience: number;
-    description: string;
-    image: null;
-    roomNumber: string;
-    serviceIds: string[];
+export type Specialization = {
+    id: number;
+    name: string;
 };
 
-export type Service = { id: string; name: string; description: string };
+export type Doctor = {
+    id: number;
+    fullName: string;
+    description: string | null;
+    careerStartYear: number;
+    experienceYears: number;
+    photoUrl: string | null;
+    officeNumber: string;
+    specialization: Specialization;
+};
 
-export type Slot = { time: string; isAvailable: boolean };
+export type Service = {
+    id: number;
+    name: string;
+    description: string | null;
+    price: number;
+    durationMinutes: number;
+};
+
+export type DoctorService = Service & {
+    doctorServiceId: number;
+};
+
+export type DoctorAvailability = {
+    date: string;
+    available: boolean;
+    availableSlotsCount: number;
+};
+
+export type Slot = {
+    id: number;
+    doctorId: number;
+    startAt: string;
+    endAt: string;
+    available: boolean;
+};
 
 export type Profile = { fullName: string; phone: string };
 
