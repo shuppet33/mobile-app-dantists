@@ -1,3 +1,7 @@
 const { getDefaultConfig } = require('expo/metro-config');
 
-module.exports = getDefaultConfig(__dirname);
+const config = getDefaultConfig(__dirname);
+
+config.maxWorkers = 2;
+
+module.exports = config;

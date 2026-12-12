@@ -1,12 +1,14 @@
 import { atom } from 'jotai';
 
-import type { Doctor, Service } from '$services/clinic.types';
-import { getClinicAddress, getDoctors, getServices } from '$services/doctors.service';
+import type { Doctor, Service, Specialization } from '$services/clinic.types';
+import { getClinicAddress, getDoctors, getServices, getSpecializations } from '$services/doctors.service';
 import { getErrorMessage } from '$utils/validation.utils';
 
 export const doctorsAtom = atom<Doctor[]>([]);
 
 export const servicesAtom = atom<Service[]>([]);
+
+export const specializationsAtom = atom<Specialization[]>([]);
 
 export const clinicAddressAtom = atom('');
 
@@ -26,15 +28,17 @@ export const loadClinicAtom = atom(null, (get, set) => {
 
     const request = (async () => {
         try {
-            const [doctors, services, address] = await Promise.all([
+            const [doctors, services, address, specializations] = await Promise.all([
                 getDoctors(),
                 getServices(),
                 getClinicAddress(),
+                getSpecializations(),
             ]);
 
             set(doctorsAtom, doctors);
             set(servicesAtom, services);
             set(clinicAddressAtom, address);
+            set(specializationsAtom, specializations);
         } catch (error) {
             set(clinicErrorAtom, getErrorMessage(error));
         } finally {

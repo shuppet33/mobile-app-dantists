@@ -1,47 +1,98 @@
-import { CLINIC_ADDRESS, DOCTORS, SERVICES } from '$mocks/clinic.mock';
-import { getDays, getStartsAt } from '$utils/date.utils';
+import { CLINIC_ADDRESS } from '$mocks/clinic.mock';
+import { apiRequest } from '$services/api.service';
 
-import type { Doctor, Service, Slot } from './clinic.types';
-import { readDemoState } from './storage.service';
+import type {
+    Doctor,
+    DoctorAvailability,
+    DoctorFilters,
+    DoctorService,
+    Service,
+    Slot,
+    Specialization,
+} from './clinic.types';
+import { getDays } from '$utils/date.utils';
 
-export const getDoctors = async (): Promise<Doctor[]> => DOCTORS;
+export const getDoctors = ({ search, specializationId, serviceId }: DoctorFilters = {}) => {
+    const params = new URLSearchParams();
 
-export const getDoctorById = async (id: string): Promise<Doctor | null> =>
-    DOCTORS.find((doctor) => doctor.id === id) ?? null;
+    if (search) {
+        params.set('search', search);
+    }
 
-export const getServices = async (): Promise<Service[]> => SERVICES;
+    if (specializationId !== undefined) {
+        params.set('specializationId', String(specializationId));
+    }
+
+    if (serviceId !== undefined) {
+        params.set('serviceId', String(serviceId));
+    }
+
+    const query = params.toString();
+
+    return apiRequest<Doctor[]>(query ? `/doctors?${query}` : '/doctors');
+};
+
+export const getDoctorById = (id: number) => apiRequest<Doctor>(`/doctors/${id}`);
+
+export const getServices = () => apiRequest<Service[]>('/services');
+
+export const getDoctorServices = (doctorId: number): Promise<DoctorService[]> =>
+    apiRequest(`/doctors/${doctorId}/services`);
+
+export const getDoctorAvailability = (
+    doctorId: number,
+    from: string,
+    to: string,
+    serviceId?: number,
+): Promise<DoctorAvailability[]> => {
+    const params = new URLSearchParams({ from, to });
+
+    if (serviceId !== undefined) {
+        params.set('serviceId', String(serviceId));
+    }
+
+    return apiRequest(`/doctors/${doctorId}/availability?${params.toString()}`);
+};
 
 export const getClinicAddress = async (): Promise<string> => CLINIC_ADDRESS;
 
-export const getAvailableSlots = async (doctorId: string, date: string): Promise<Slot[]> => {
-    const doctor = await getDoctorById(doctorId);
-    if (!doctor || !getDays().includes(date)) return [];
-    const day = new Date(date + 'T12:00:00').getDay();
-    if (day === 0 || (day + Number(doctorId)) % 6 === 0) return [];
-    const state = await readDemoState();
+export const getAvailableSlots = (
+    doctorId: number,
+    date: string,
+    serviceId?: number,
+): Promise<Slot[]> => {
+    const params = new URLSearchParams({ date });
 
-    return ['09:00', '10:30', '12:00', '13:30', '15:00', '16:30'].map((time, index) => {
-        const isMockBusy =
-            (index + Number(doctorId) + new Date(date + 'T12:00:00').getDate()) % 5 === 0;
-        const isBooked = state.appointments.some((appointment) => {
-            const isSameSlot = appointment.doctorId === doctorId && appointment.date === date;
-
-            return isSameSlot && appointment.time === time && appointment.status === 'booked';
-        });
-        const isFuture = getStartsAt(date, time) > Date.now();
-
-        return { time, isAvailable: isFuture && !isMockBusy && !isBooked };
-    });
-};
-
-export const getNextSlot = async (
-    doctorId: string,
-): Promise<{ date: string; time: string } | null> => {
-    for (const date of getDays()) {
-        const slots = await getAvailableSlots(doctorId, date);
-        const slot = slots.find((item) => item.isAvailable);
-        if (slot) return { date, time: slot.time };
+    if (serviceId !== undefined) {
+        params.set('serviceId', String(serviceId));
     }
 
-    return null;
+    return apiRequest(`/doctors/${doctorId}/slots?${params.toString()}`);
+};
+
+export const getSpecializations = () => apiRequest<Specialization[]>('/specializations');
+
+export const getNextSlot = async (doctorId: number): Promise<Slot | null> => {
+    const days = getDays();
+
+    if (!days.length) return null;
+
+    const from = days[0];
+    const to = days[days.length - 1];
+
+    const availability = await getDoctorAvailability(doctorId, from, to);
+
+    const nearDay = availability
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .find((day) => day.available);
+
+    if (!nearDay) return null;
+
+    const slots = await getAvailableSlots(doctorId, nearDay.date);
+
+    return (
+        slots
+            .sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt))
+            .find((slot) => slot.available) ?? null
+    );
 };

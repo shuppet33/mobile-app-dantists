@@ -32,6 +32,12 @@ export type DoctorAvailability = {
     availableSlotsCount: number;
 };
 
+export type DoctorFilters = {
+    search?: string;
+    specializationId?: number;
+    serviceId?: number;
+};
+
 export type Slot = {
     id: number;
     doctorId: number;
