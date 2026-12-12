@@ -2,51 +2,65 @@ import { useRef, useState } from 'react';
 import { router } from 'expo-router';
 import { useAtomValue, useSetAtom } from 'jotai';
 
+import type { DoctorService } from '$services/clinic.types';
 import { createAppointmentAtom } from '$store/appointments.store';
 import { profileAtom } from '$store/profile.store';
-import { getErrorMessage, validateName, validatePhone } from '$utils/validation.utils';
+import {
+    getErrorMessage,
+    normalizePhone,
+    validateName,
+    validatePhone,
+} from '$utils/validation.utils';
 
-export const useBookingForm = (doctorId: string, date: string, time: string) => {
+import { useSchedule } from '../doctor/use-schedule.hook';
+
+export const useBookingForm = (
+    doctorId: number,
+    date: string,
+    time: string,
+    slotId: number | null,
+    services: DoctorService[],
+) => {
     const profile = useAtomValue(profileAtom);
     const createAppointment = useSetAtom(createAppointmentAtom);
     const [nameInput, setFullName] = useState<string | null>(null);
     const [phoneInput, setPhone] = useState<string | null>(null);
-    const [serviceId, setServiceId] = useState('');
+    const [doctorServiceId, setDoctorServiceId] = useState<number | null>(null);
     const [comment, setComment] = useState('');
     const [hasConsent, setHasConsent] = useState(false);
     const [hasSubmitted, setHasSubmitted] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [error, setError] = useState('');
     const $savingRef = useRef(false);
-
+    const service = services.find((item) => item.doctorServiceId === doctorServiceId);
+    const schedule = useSchedule(doctorId, date, time, service?.id, slotId ?? undefined);
     const fullName = nameInput ?? profile?.fullName ?? '';
     const phone = phoneInput ?? profile?.phone ?? '+7';
-    const nameError = hasSubmitted ? validateName(fullName) : '';
-    const phoneError = hasSubmitted ? validatePhone(phone) : '';
 
     const handleSubmit = async () => {
         if ($savingRef.current) return;
         setHasSubmitted(true);
         if (validateName(fullName) || validatePhone(phone)) return;
-        if (!hasConsent || !serviceId) return;
+        if (!hasConsent || !service || !schedule.selectedSlot) return;
         $savingRef.current = true;
         setIsSaving(true);
         setError('');
-
         try {
             const appointment = await createAppointment({
-                doctorId,
-                date,
-                time,
-                serviceId,
-                comment,
-                fullName,
-                phone,
-                hasConsent,
+                doctorServiceId: service.doctorServiceId,
+                slotId: schedule.selectedSlot.id,
+                patientName: fullName.trim(),
+                patientPhone: normalizePhone(phone),
+                comment: comment.trim(),
+                consent: true,
             });
-            router.replace({ pathname: '/booking/success', params: { id: appointment.id } });
+            router.replace({
+                pathname: '/booking/success',
+                params: { id: String(appointment.id) },
+            });
         } catch (cause) {
             setError(getErrorMessage(cause));
+            schedule.reload();
         } finally {
             $savingRef.current = false;
             setIsSaving(false);
@@ -56,17 +70,19 @@ export const useBookingForm = (doctorId: string, date: string, time: string) => 
     return {
         fullName,
         phone,
-        serviceId,
+        doctorServiceId,
         comment,
         hasConsent,
         hasSubmitted,
         isSaving,
         error,
-        nameError,
-        phoneError,
+        service,
+        schedule,
+        nameError: hasSubmitted ? validateName(fullName) : '',
+        phoneError: hasSubmitted ? validatePhone(phone) : '',
         setFullName,
         setPhone,
-        setServiceId,
+        setDoctorServiceId,
         setComment,
         setHasConsent,
         handleSubmit,

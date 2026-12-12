@@ -20,8 +20,8 @@ export const HomeScreen = () => {
     const isLoading = useAtomValue(isClinicLoadingAtom);
     const error = useAtomValue(clinicErrorAtom);
 
-    const handleSelectService = (serviceId: string) => {
-        router.push({ pathname: '/doctors', params: { service: serviceId } });
+    const handleSelectService = (serviceId: number) => {
+        router.push({ pathname: '/doctors', params: { service: String(serviceId) } });
     };
 
     return (
@@ -51,9 +51,7 @@ export const HomeScreen = () => {
                         ))}
                     </ServiceGrid>
                 </Section>
-                <Typography variant="caption">
-                    Демонстрационная клиника · Все данные вымышлены
-                </Typography>
+                <Typography variant="caption">Выберите врача и удобное время приёма</Typography>
             </Content>
         </Screen>
     );

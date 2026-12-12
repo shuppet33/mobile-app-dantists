@@ -13,19 +13,28 @@ export const getDays = (): string[] =>
         return getDateKey(date);
     });
 
-export const getStartsAt = (date: string, time: string): number =>
-    new Date(date + 'T' + time + ':00').getTime();
-
-export const formatDate = (date: string): string =>
-    new Date(date + 'T12:00:00').toLocaleDateString('ru-RU', {
-        day: 'numeric',
-        month: 'long',
-        weekday: 'long',
-    });
-
-export const getAppointmentStatus = (status: string, date: string, time: string): string => {
+export const getAppointmentStatus = (
+    status: string,
+    endAt: string,
+    currentTime: number,
+): string => {
     if (status === 'cancelled') return 'Отменена';
-    if (getStartsAt(date, time) <= Date.now()) return 'Завершена';
+    if (status === 'completed') return 'Завершена';
+    if (Date.parse(endAt) <= currentTime) return 'Завершена';
 
     return 'Запланирована';
 };
+
+export const formatSlotTime = (value: string): string =>
+    new Intl.DateTimeFormat('ru-RU', {
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'Europe/Moscow',
+    }).format(new Date(value));
+
+export const formatSlotDate = (value: string): string =>
+    new Intl.DateTimeFormat('ru-RU', {
+        day: 'numeric',
+        month: 'long',
+        timeZone: 'Europe/Moscow',
+    }).format(new Date(value));

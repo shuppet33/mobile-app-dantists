@@ -55,15 +55,16 @@ export const loadAppointmentsAtom = atom(null, (get, set, shouldReload = false) 
     return request;
 });
 
-export const createAppointmentAtom = atom(null, async (_get, set, input: CreateAppointmentData) => {
+export const createAppointmentAtom = atom(null, async (get, set, input: CreateAppointmentData) => {
     const appointment = await createAppointment(input);
+    set(appointmentsAtom, [...get(appointmentsAtom), appointment]);
 
     await Promise.all([set(loadProfileAtom, true), set(loadAppointmentsAtom, true)]);
 
     return appointment;
 });
 
-export const cancelAppointmentAtom = atom(null, async (_get, set, id: string) => {
+export const cancelAppointmentAtom = atom(null, async (_get, set, id: number) => {
     await cancelAppointment(id);
     await set(loadAppointmentsAtom, true);
 });

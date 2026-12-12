@@ -1,5 +1,6 @@
-import { CLINIC_ADDRESS } from '$mocks/clinic.mock';
+import { CLINIC_ADDRESS } from '$constants/clinic.constants';
 import { apiRequest } from '$services/api.service';
+import { getDays } from '$utils/date.utils';
 
 import type {
     Doctor,
@@ -10,7 +11,6 @@ import type {
     Slot,
     Specialization,
 } from './clinic.types';
-import { getDays } from '$utils/date.utils';
 
 export const getDoctors = ({ search, specializationId, serviceId }: DoctorFilters = {}) => {
     const params = new URLSearchParams();

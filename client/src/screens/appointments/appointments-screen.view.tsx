@@ -79,7 +79,7 @@ export const AppointmentsScreen = () => {
                     }
                 />
             ))}
-            {profile && (
+            {profile?.isGuest && (
                 <Card isAccent>
                     <Typography variant="heading">Не потеряйте свои записи</Typography>
                     <Typography variant="muted">
@@ -96,7 +96,7 @@ export const AppointmentsScreen = () => {
                 title="Отменить запись?"
                 message="Вы сможете выбрать другое время в каталоге врачей."
                 isVisible={!!pendingCancellationId}
-                onClose={() => setPendingCancellationId('')}
+                onClose={() => setPendingCancellationId(null)}
                 onConfirm={handleConfirm}
             />
         </Screen>

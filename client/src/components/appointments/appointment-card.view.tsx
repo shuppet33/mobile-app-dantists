@@ -1,11 +1,10 @@
-import { useAtomValue } from 'jotai';
-
 import { Card } from '$components/cards/card.view';
 import { Button } from '$components/controls/button.view';
 import { Typography } from '$components/text/typography.view';
+import { CLINIC_ADDRESS } from '$constants/clinic.constants';
+import { useCurrentTime } from '$hooks/use-current-time.hook';
 import type { Appointment } from '$services/clinic.types';
-import { clinicAddressAtom, doctorsAtom, servicesAtom } from '$store/clinic.store';
-import { formatDate, getAppointmentStatus } from '$utils/date.utils';
+import { formatSlotDate, formatSlotTime, getAppointmentStatus } from '$utils/date.utils';
 
 type AppointmentCardProps = {
     appointment: Appointment;
@@ -18,12 +17,10 @@ export const AppointmentCard = ({
     onCancel,
     isCancelling = false,
 }: AppointmentCardProps) => {
-    const doctors = useAtomValue(doctorsAtom);
-    const services = useAtomValue(servicesAtom);
-    const address = useAtomValue(clinicAddressAtom);
-    const doctor = doctors.find((item) => item.id === appointment.doctorId);
-    const service = services.find((item) => item.id === appointment.serviceId);
-    const status = getAppointmentStatus(appointment.status, appointment.date, appointment.time);
+    const currentTime = useCurrentTime();
+    const status = getAppointmentStatus(appointment.status, appointment.slot.endAt, currentTime);
+    const canCancel =
+        appointment.status === 'booked' && Date.parse(appointment.slot.startAt) > currentTime;
 
     return (
         <Card>
@@ -31,14 +28,15 @@ export const AppointmentCard = ({
                 {status}
             </Typography>
             <Typography variant="heading">
-                {formatDate(appointment.date)}, {appointment.time}
+                {formatSlotDate(appointment.slot.startAt)},{' '}
+                {formatSlotTime(appointment.slot.startAt)}
             </Typography>
-            <Typography variant="heading">{doctor?.fullName ?? 'Загружаем врача…'}</Typography>
-            <Typography variant="muted">{doctor?.specialization}</Typography>
-            <Typography>{service?.name}</Typography>
-            {doctor && <Typography variant="muted">Кабинет № {doctor.roomNumber}</Typography>}
-            <Typography variant="muted">{address}</Typography>
-            {onCancel && (
+            <Typography variant="heading">{appointment.doctor.fullName}</Typography>
+            <Typography variant="muted">{appointment.doctor.specialization}</Typography>
+            <Typography>{appointment.service.name}</Typography>
+            <Typography variant="muted">Кабинет № {appointment.doctor.officeNumber}</Typography>
+            <Typography variant="muted">{CLINIC_ADDRESS}</Typography>
+            {onCancel && canCancel && (
                 <Button
                     title={isCancelling ? 'Отменяем…' : 'Отменить запись'}
                     isDisabled={isCancelling}

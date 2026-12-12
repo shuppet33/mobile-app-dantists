@@ -1,5 +1,4 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useAtomValue, useSetAtom } from 'jotai';
 
 import { Card } from '$components/cards/card.view';
 import { Button } from '$components/controls/button.view';
@@ -7,60 +6,44 @@ import { Field } from '$components/controls/field.view';
 import { Feedback } from '$components/feedback/feedback.view';
 import { Screen } from '$components/layout/screen.view';
 import { Typography } from '$components/text/typography.view';
-import {
-    clinicErrorAtom,
-    doctorsAtom,
-    isClinicLoadingAtom,
-    loadClinicAtom,
-    servicesAtom,
-} from '$store/clinic.store';
-import { isProfileLoadingAtom, loadProfileAtom, profileErrorAtom } from '$store/profile.store';
-import { formatDate, getDays } from '$utils/date.utils';
+import { formatSlotDate, formatSlotTime, getDays } from '$utils/date.utils';
+import { parseId } from '$utils/route.utils';
 
+import { useDoctor } from '../doctor/use-doctor-services.hook';
 import { BookingConsent } from './booking-consent.view';
+import { BookingOptions } from './booking-options.view';
 import { useBookingForm } from './use-booking-form.hook';
 
-import { ServiceList } from './booking-screen.styles';
-
 export const BookingScreen = () => {
-    const params = useLocalSearchParams<{ doctorId?: string; date?: string; time?: string }>();
-    const doctorId = typeof params.doctorId === 'string' ? params.doctorId : '';
+    const params = useLocalSearchParams<{
+        doctorId?: string;
+        slotId?: string;
+        date?: string;
+        time?: string;
+    }>();
+    const doctorId = parseId(params.doctorId);
+    const slotId = parseId(params.slotId);
     const date = typeof params.date === 'string' ? params.date : '';
     const time = typeof params.time === 'string' ? params.time : '';
-    const isProfileLoading = useAtomValue(isProfileLoadingAtom);
-    const profileError = useAtomValue(profileErrorAtom);
-    const loadProfile = useSetAtom(loadProfileAtom);
-    const loadClinic = useSetAtom(loadClinicAtom);
-    const doctors = useAtomValue(doctorsAtom);
-    const services = useAtomValue(servicesAtom);
-    const isLoading = useAtomValue(isClinicLoadingAtom);
-    const clinicError = useAtomValue(clinicErrorAtom);
-    const form = useBookingForm(doctorId, date, time);
-    const doctor = doctors.find((item) => item.id === doctorId);
-    const availableServices = services.filter((item) => doctor?.serviceIds.includes(item.id));
-
-    const isValidRoute = !!doctor && getDays().includes(date) && /^\d{2}:\d{2}$/.test(time);
-
-    const handleRetry = async () => {
-        await Promise.all([loadProfile(), loadClinic()]);
+    const { doctor, services, isLoading, error } = useDoctor(doctorId ?? 0);
+    const form = useBookingForm(doctorId ?? 0, date, time, slotId, services);
+    const schedule = form.schedule;
+    const selectedSlot = schedule.selectedSlot;
+    const appointmentSlot = selectedSlot ?? schedule.slots.find((slot) => slot.id === slotId);
+    const handleSelectDate = () => {
+        router.replace({ pathname: '/doctor/[id]', params: { id: String(doctorId) } });
     };
 
-    if (isLoading || isProfileLoading)
+    if (isLoading)
         return (
             <Screen title="Запись на приём" hasBack>
                 <Feedback isLoading />
             </Screen>
         );
-    if (profileError || clinicError)
+    if (!doctor || !slotId || !getDays().includes(date))
         return (
             <Screen title="Запись на приём" hasBack>
-                <Feedback message={profileError || clinicError} onRetry={handleRetry} />
-            </Screen>
-        );
-    if (!isValidRoute)
-        return (
-            <Screen title="Запись на приём" hasBack>
-                <Feedback message="Приём не найден. Выберите врача и свободное время заново." />
+                <Feedback message={error || 'Приём не найден. Выберите врача и время заново.'} />
                 <Button title="Выбрать врача" onPress={() => router.replace('/doctors')} />
             </Screen>
         );
@@ -69,14 +52,13 @@ export const BookingScreen = () => {
         <Screen title="Запись на приём" hasBack>
             <Card isAccent>
                 <Typography variant="heading">{doctor.fullName}</Typography>
-                <Typography variant="muted">{doctor.specialization}</Typography>
+                <Typography variant="muted">{doctor.specialization.name}</Typography>
                 <Typography>
-                    {formatDate(date)}, {time}
+                    {appointmentSlot
+                        ? formatSlotDate(appointmentSlot.startAt)
+                        : 'Проверяем время приёма…'}
                 </Typography>
             </Card>
-            <Typography variant="caption">
-                Демонстрационный режим. Используйте вымышленные контактные данные.
-            </Typography>
             <Field
                 label="Фамилия, имя, отчество"
                 value={form.fullName}
@@ -94,21 +76,23 @@ export const BookingScreen = () => {
                 placeholder="+7 (999) 123-45-67"
                 error={form.phoneError}
             />
-            <ServiceList>
-                <Typography variant="heading">Услуга</Typography>
-                {availableServices.map((service) => (
-                    <Button
-                        key={service.id}
-                        title={service.name}
-                        isSelected={form.serviceId === service.id}
-                        isSecondary={form.serviceId !== service.id}
-                        onPress={() => form.setServiceId(service.id)}
-                    />
-                ))}
-                {form.hasSubmitted && !form.serviceId && (
-                    <Typography variant="error">Выберите услугу</Typography>
-                )}
-            </ServiceList>
+            <BookingOptions
+                services={services}
+                doctorServiceId={form.doctorServiceId}
+                slots={schedule.slots}
+                slotId={selectedSlot?.id ?? null}
+                isLoading={schedule.isLoading}
+                error={schedule.error}
+                onSelectService={form.setDoctorServiceId}
+                onSelectSlot={schedule.setSlotId}
+                onRetry={schedule.reload}
+            />
+            {selectedSlot && (
+                <Typography>
+                    {formatSlotDate(selectedSlot.startAt)}, {formatSlotTime(selectedSlot.startAt)}
+                </Typography>
+            )}
+            <Button title="Выбрать другую дату" isSecondary onPress={handleSelectDate} />
             <Field
                 label="Комментарий (необязательно)"
                 value={form.comment}
@@ -124,7 +108,7 @@ export const BookingScreen = () => {
             {!!form.error && <Typography variant="error">{form.error}</Typography>}
             <Button
                 title={form.isSaving ? 'Сохраняем…' : 'Подтвердить запись'}
-                isDisabled={form.isSaving}
+                isDisabled={form.isSaving || !form.service || !schedule.canBook}
                 onPress={() => void form.handleSubmit()}
             />
             <Typography variant="caption">Регистрация не требуется</Typography>

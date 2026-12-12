@@ -10,43 +10,37 @@ import { Screen } from '$components/layout/screen.view';
 import { Typography } from '$components/text/typography.view';
 import {
     clinicErrorAtom,
-    doctorsAtom,
     isClinicLoadingAtom,
     servicesAtom,
+    specializationsAtom,
 } from '$store/clinic.store';
+import { parseId } from '$utils/route.utils';
 
 import { DoctorCard } from './doctor-card.view';
+import { useDoctors } from './use-doctors.hook';
 
 import { CategoryScroll, DoctorsList, Filters } from './doctors-screen.styles';
 
-const CATEGORIES = ['Все', 'Терапевты', 'Хирурги', 'Ортодонты', 'Ортопеды'];
-
 export const DoctorsScreen = () => {
     const params = useLocalSearchParams<{ service?: string }>();
-    const serviceId = typeof params.service === 'string' ? params.service : '';
+    const serviceId = parseId(params.service) ?? undefined;
     const [query, setQuery] = useState('');
-    const [category, setCategory] = useState('Все');
+    const [specializationId, setSpecializationId] = useState<number | undefined>();
 
-    const doctors = useAtomValue(doctorsAtom);
+    const specializations = useAtomValue(specializationsAtom);
     const services = useAtomValue(servicesAtom);
     const isLoading = useAtomValue(isClinicLoadingAtom);
     const error = useAtomValue(clinicErrorAtom);
     const service = services.find((item) => item.id === serviceId);
-    const search = query.trim().toLocaleLowerCase('ru-RU');
-    const filteredDoctors = doctors.filter((doctor) => {
-        if (serviceId && !doctor.serviceIds.includes(serviceId)) return false;
-        if (category !== 'Все' && doctor.category !== category) return false;
-
-        return (doctor.fullName + ' ' + doctor.specialization)
-            .toLocaleLowerCase('ru-RU')
-            .includes(search);
-    });
+    const search = query.trim();
+    const result = useDoctors({ search, specializationId, serviceId });
+    const filters = [{ id: undefined, name: 'Все' }, ...specializations];
 
     return (
         <Screen title="Наши врачи" isScrollable={false}>
             <DoctorsList
-                data={filteredDoctors}
-                keyExtractor={(doctor) => doctor.id}
+                data={result.doctors}
+                keyExtractor={(doctor) => String(doctor.id)}
                 renderItem={({ item }) => <DoctorCard doctor={item} />}
                 keyboardShouldPersistTaps="handled"
                 ListHeaderComponent={
@@ -70,13 +64,13 @@ export const DoctorsScreen = () => {
                             </View>
                         )}
                         <CategoryScroll horizontal showsHorizontalScrollIndicator={false}>
-                            {CATEGORIES.map((item) => (
+                            {filters.map((item) => (
                                 <Button
-                                    key={item}
-                                    title={item}
-                                    isSelected={category === item}
-                                    isSecondary={category !== item}
-                                    onPress={() => setCategory(item)}
+                                    key={item.id ?? 'all'}
+                                    title={item.name}
+                                    isSelected={specializationId === item.id}
+                                    isSecondary={specializationId !== item.id}
+                                    onPress={() => setSpecializationId(item.id)}
                                 />
                             ))}
                         </CategoryScroll>
@@ -84,11 +78,14 @@ export const DoctorsScreen = () => {
                 }
                 ListEmptyComponent={
                     <Feedback
-                        isLoading={isLoading}
+                        isLoading={isLoading || result.isLoading}
+                        onRetry={result.retry}
                         message={
-                            isLoading
+                            isLoading || result.isLoading
                                 ? 'Загружаем врачей…'
-                                : error || 'Врачи не найдены. Измените поиск или фильтры.'
+                                : error ||
+                                  result.error ||
+                                  'Врачи не найдены. Измените поиск или фильтры.'
                         }
                     />
                 }

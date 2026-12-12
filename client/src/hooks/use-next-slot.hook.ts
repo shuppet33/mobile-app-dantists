@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'react';
 import { useAtomValue } from 'jotai';
 
-import type { Appointment } from '$services/clinic.types';
+import type { Appointment, Slot } from '$services/clinic.types';
 import { getNextSlot } from '$services/doctors.service';
 import { appointmentsAtom } from '$store/appointments.store';
 import { getErrorMessage } from '$utils/validation.utils';
 
 type SlotResult = {
-    doctorId: string;
+    doctorId: number;
     appointments: Appointment[];
-    slot: { date: string; time: string } | null;
+    slot: Slot | null;
     error: string;
 };
 
-export const useNextSlot = (doctorId: string) => {
+export const useNextSlot = (doctorId: number) => {
     const appointments = useAtomValue(appointmentsAtom);
     const [result, setResult] = useState<SlotResult | null>(null);
 
@@ -26,7 +26,14 @@ export const useNextSlot = (doctorId: string) => {
             try {
                 const slot = await getNextSlot(doctorId);
 
-                if (isActive) setResult({ doctorId, appointments, slot, error: '' });
+                if (isActive) {
+                    setResult({
+                        doctorId,
+                        appointments,
+                        slot,
+                        error: '',
+                    });
+                }
             } catch (cause) {
                 if (isActive) {
                     setResult({
@@ -46,5 +53,9 @@ export const useNextSlot = (doctorId: string) => {
         };
     }, [doctorId, appointments]);
 
-    return { slot: isLoading ? null : result?.slot, isLoading, error: result?.error ?? '' };
+    return {
+        slot: isLoading ? null : (result?.slot ?? null),
+        isLoading,
+        error: isLoading ? '' : (result?.error ?? ''),
+    };
 };

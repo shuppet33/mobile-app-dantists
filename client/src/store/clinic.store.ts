@@ -1,7 +1,12 @@
 import { atom } from 'jotai';
 
 import type { Doctor, Service, Specialization } from '$services/clinic.types';
-import { getClinicAddress, getDoctors, getServices, getSpecializations } from '$services/doctors.service';
+import {
+    getClinicAddress,
+    getDoctors,
+    getServices,
+    getSpecializations,
+} from '$services/doctors.service';
 import { getErrorMessage } from '$utils/validation.utils';
 
 export const doctorsAtom = atom<Doctor[]>([]);

@@ -21,7 +21,7 @@ export const SuccessScreen = () => {
     const appointments = useAtomValue(appointmentsAtom);
     const isLoading = useAtomValue(isAppointmentsLoadingAtom);
     const error = useAtomValue(appointmentsErrorAtom);
-    const appointment = appointments.find((item) => item.id === id);
+    const appointment = appointments.find((item) => String(item.id) === id);
     if (isLoading)
         return (
             <Screen title="Ваша запись">
@@ -48,7 +48,7 @@ export const SuccessScreen = () => {
             <AppointmentCard appointment={appointment} />
             <Button title="Мои записи" onPress={() => router.replace('/appointments')} />
             <Button title="На главную" isSecondary onPress={() => router.replace('/home')} />
-            <Typography variant="caption">Данные о записи сохранены на этом устройстве.</Typography>
+            <Typography variant="caption">Данные о записи сохранены в клинике.</Typography>
         </Screen>
     );
 };

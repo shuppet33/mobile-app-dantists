@@ -1,7 +1,7 @@
 import { atom } from 'jotai';
 
-import { getProfile, updateProfile } from '$services/appointments.service';
-import type { Profile } from '$services/clinic.types';
+import type { Profile, ProfileInput } from '$services/clinic.types';
+import { getProfile, updateProfile } from '$services/users.service';
 import { getErrorMessage } from '$utils/validation.utils';
 
 export const profileAtom = atom<Profile | null>(null);
@@ -49,7 +49,7 @@ export const loadProfileAtom = atom(null, (get, set, shouldReload = false) => {
     return request;
 });
 
-export const updateProfileAtom = atom(null, async (_get, set, profile: Profile) => {
+export const updateProfileAtom = atom(null, async (_get, set, profile: ProfileInput) => {
     await updateProfile(profile);
     await set(loadProfileAtom, true);
 });

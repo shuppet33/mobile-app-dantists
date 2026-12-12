@@ -1,34 +1,35 @@
 import { useState } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 
+import { useCurrentTime } from '$hooks/use-current-time.hook';
 import { appointmentsAtom, cancelAppointmentAtom } from '$store/appointments.store';
-import { getAppointmentStatus, getStartsAt } from '$utils/date.utils';
+import { getAppointmentStatus } from '$utils/date.utils';
 import { getErrorMessage } from '$utils/validation.utils';
 
 export const useAppointments = () => {
+    const currentTime = useCurrentTime();
     const appointments = useAtomValue(appointmentsAtom);
     const cancelAppointment = useSetAtom(cancelAppointmentAtom);
     const [isHistory, setIsHistory] = useState(false);
-    const [cancellingId, setCancellingId] = useState('');
+    const [cancellingId, setCancellingId] = useState<number | null>(null);
     const [actionError, setActionError] = useState('');
-    const [pendingCancellationId, setPendingCancellationId] = useState('');
+    const [pendingCancellationId, setPendingCancellationId] = useState<number | null>(null);
 
     const visibleAppointments = appointments
         .filter((appointment) => {
             const isUpcoming =
-                getAppointmentStatus(appointment.status, appointment.date, appointment.time) ===
+                getAppointmentStatus(appointment.status, appointment.slot.endAt, currentTime) ===
                 'Запланирована';
 
             return isHistory ? !isUpcoming : isUpcoming;
         })
         .sort((first, second) => {
-            const difference =
-                getStartsAt(first.date, first.time) - getStartsAt(second.date, second.time);
+            const difference = Date.parse(first.slot.startAt) - Date.parse(second.slot.startAt);
 
             return isHistory ? -difference : difference;
         });
 
-    const handleCancel = async (id: string) => {
+    const handleCancel = async (id: number) => {
         setCancellingId(id);
         setActionError('');
 
@@ -37,13 +38,14 @@ export const useAppointments = () => {
         } catch (cause) {
             setActionError(getErrorMessage(cause));
         } finally {
-            setCancellingId('');
+            setCancellingId(null);
         }
     };
 
     const handleConfirm = () => {
         const id = pendingCancellationId;
-        setPendingCancellationId('');
+        setPendingCancellationId(null);
+        if (id === null || cancellingId !== null) return;
         void handleCancel(id);
     };
 

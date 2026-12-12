@@ -9,7 +9,6 @@
             "$components/*": ["./src/components/*"],
             "$hooks/*": ["./src/hooks/*"],
             "$services/*": ["./src/services/*"],
-            "$mocks/*": ["./src/mocks/*"],
             "$constants/*": ["./src/constants/*"],
             "$utils/*": ["./src/utils/*"],
             "$store/*": ["./src/store/*"]

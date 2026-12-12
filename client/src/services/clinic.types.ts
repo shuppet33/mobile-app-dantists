@@ -46,27 +46,57 @@ export type Slot = {
     available: boolean;
 };
 
-export type Profile = { fullName: string; phone: string };
+export type User = {
+    id: number;
+    fullName: string | null;
+    phone: string | null;
+    isGuest: boolean;
+};
+
+export type Profile = User & {
+    createdAt: string;
+};
+
+export type ProfileInput = {
+    fullName: string;
+    phone: string;
+    currentPassword?: string;
+};
 
 export type Appointment = {
-    id: string;
-    doctorId: string;
-    date: string;
-    time: string;
-    serviceId: string;
-    comment: string;
-    status: 'booked' | 'cancelled';
+    id: number;
+    status: 'booked' | 'completed' | 'cancelled';
+    patientName: string;
+    patientPhone: string;
+    comment: string | null;
+    priceAtBooking: number;
+    doctor: {
+        id: number;
+        fullName: string;
+        specialization: string;
+        photoUrl: string | null;
+        officeNumber: string;
+    };
+    service: {
+        id: number;
+        doctorServiceId: number;
+        name: string;
+        durationMinutes: number;
+    };
+    slot: {
+        id: number;
+        startAt: string;
+        endAt: string;
+    };
+    createdAt: string;
+    cancelledAt: string | null;
 };
 
 export type CreateAppointmentData = {
-    doctorId: string;
-    date: string;
-    time: string;
-    serviceId: string;
-    comment: string;
-    fullName: string;
-    phone: string;
-    hasConsent: boolean;
+    doctorServiceId: number;
+    slotId: number;
+    patientName: string;
+    patientPhone: string;
+    comment?: string;
+    consent: true;
 };
-
-export type DemoState = { profile: Profile | null; appointments: Appointment[] };
