@@ -21,7 +21,7 @@ export const HomeScreen = () => {
     const error = useAtomValue(clinicErrorAtom);
 
     const handleSelectService = (serviceId: number) => {
-        router.push({ pathname: '/doctors', params: { service: String(serviceId) } });
+        router.push({ pathname: '/doctors', params: { service: serviceId } });
     };
 
     return (

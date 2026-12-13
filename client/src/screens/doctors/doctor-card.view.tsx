@@ -29,7 +29,7 @@ export const DoctorCard = ({ doctor }: DoctorCardProps) => {
     const handleOpenDoctor = () => {
         router.push({
             pathname: '/doctor/[id]',
-            params: { id: String(doctor.id) },
+            params: { id: doctor.id },
         });
     };
 

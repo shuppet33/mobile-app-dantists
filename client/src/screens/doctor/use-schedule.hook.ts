@@ -31,7 +31,7 @@ export const useSchedule = (
     const [slotId, setSlotId] = useState<number | null>(null);
     const [result, setResult] = useState<ScheduleResult | null>(null);
 
-    const isValidDoctor = Number.isInteger(doctorId) && doctorId > 0;
+    const isValidDoctor = !Number.isNaN(doctorId);
 
     const hasSameRequest = result?.doctorId === doctorId && result?.date === date;
     const hasSameData = result?.appointments === appointments && result?.serviceId === serviceId;

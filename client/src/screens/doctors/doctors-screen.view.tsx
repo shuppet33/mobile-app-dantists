@@ -14,7 +14,6 @@ import {
     servicesAtom,
     specializationsAtom,
 } from '$store/clinic.store';
-import { parseId } from '$utils/route.utils';
 
 import { DoctorCard } from './doctor-card.view';
 import { useDoctors } from './use-doctors.hook';
@@ -23,7 +22,7 @@ import { CategoryScroll, DoctorsList, Filters } from './doctors-screen.styles';
 
 export const DoctorsScreen = () => {
     const params = useLocalSearchParams<{ service?: string }>();
-    const serviceId = parseId(params.service) ?? undefined;
+    const serviceId = Number(params.service) || undefined;
     const [query, setQuery] = useState('');
     const [specializationId, setSpecializationId] = useState<number | undefined>();
 

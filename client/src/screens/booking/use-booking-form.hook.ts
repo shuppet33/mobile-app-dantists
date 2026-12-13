@@ -56,7 +56,7 @@ export const useBookingForm = (
             });
             router.replace({
                 pathname: '/booking/success',
-                params: { id: String(appointment.id) },
+                params: { id: appointment.id },
             });
         } catch (cause) {
             setError(getErrorMessage(cause));

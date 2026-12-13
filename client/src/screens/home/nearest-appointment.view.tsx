@@ -17,7 +17,7 @@ export const NearestAppointment = () => {
         router.push({
             pathname: '/doctor/[id]',
             params: {
-                id: String(nearestSlot.doctor.id),
+                id: nearestSlot.doctor.id,
                 date: nearestSlot.slot.startAt.slice(0, 10),
                 time: formatSlotTime(nearestSlot.slot.startAt),
             },

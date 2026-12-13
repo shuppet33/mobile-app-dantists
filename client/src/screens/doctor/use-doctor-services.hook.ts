@@ -21,7 +21,7 @@ type UseDoctorResult = DoctorData & {
 export const useDoctor = (doctorId: number): UseDoctorResult => {
     const [result, setResult] = useState<DoctorResult | null>(null);
 
-    const isValid = Number.isInteger(doctorId) && doctorId > 0;
+    const isValid = !Number.isNaN(doctorId);
     const isLoading = isValid && result?.doctorId !== doctorId;
     const isReady = isValid && !isLoading;
 

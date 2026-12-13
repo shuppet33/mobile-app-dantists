@@ -7,7 +7,6 @@ import { Feedback } from '$components/feedback/feedback.view';
 import { Screen } from '$components/layout/screen.view';
 import { Typography } from '$components/text/typography.view';
 import { formatSlotTime, getDays } from '$utils/date.utils';
-import { parseId } from '$utils/route.utils';
 
 import { useDoctor } from './use-doctor-services.hook';
 import { useSchedule } from './use-schedule.hook';
@@ -21,7 +20,7 @@ export const DoctorScreen = () => {
         time?: string;
     }>();
 
-    const id = parseId(params.id) ?? 0;
+    const id = Number(params.id);
     const initialDate = params.date || '';
     const initialTime = params.time || '';
 
@@ -36,8 +35,8 @@ export const DoctorScreen = () => {
         router.push({
             pathname: '/booking',
             params: {
-                doctorId: String(id),
-                slotId: String(schedule.selectedSlot.id),
+                doctorId: id,
+                slotId: schedule.selectedSlot.id,
                 date: schedule.date,
                 time: formatSlotTime(schedule.selectedSlot.startAt),
             },
