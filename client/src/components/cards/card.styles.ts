@@ -6,7 +6,9 @@ type CardContainerProps = {
     $isAccent: boolean;
 };
 
-export const CardContainer = styled.View<CardContainerProps>`
+export const CardContainer = styled.View.attrs<{ dataSet: { layout: string } }>({
+    dataSet: { layout: 'card' },
+})<CardContainerProps>`
     background-color: ${({ $isAccent }) => ($isAccent ? COLORS.light : COLORS.surface)};
     border-radius: 16px;
     border-width: 1px;

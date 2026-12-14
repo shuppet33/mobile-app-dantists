@@ -13,7 +13,9 @@ export const ScreenContainer = styled(SafeAreaView)`
     background-color: ${COLORS.background ?? '#fff'};
 `;
 
-export const Header = styled.View`
+export const Header = styled.View.attrs<{ dataSet: { layout: string } }>({
+    dataSet: { layout: 'screen-header' },
+})`
     flex-direction: row;
     align-items: center;
     padding: 12px 10px;
@@ -39,7 +41,9 @@ export const KeyboardContainer = styled.KeyboardAvoidingView`
     flex-basis: ${FLEX_BASIS};
 `;
 
-export const Content = styled.View`
+export const Content = styled.View.attrs<{ dataSet: { layout: string } }>({
+    dataSet: { layout: 'screen-content' },
+})`
     flex-grow: 1;
     flex-shrink: 1;
     flex-basis: ${FLEX_BASIS};

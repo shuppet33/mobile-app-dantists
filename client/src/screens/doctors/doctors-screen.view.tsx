@@ -1,5 +1,6 @@
+import type { ChangeEvent } from 'react';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useAtomValue } from 'jotai';
 
@@ -18,7 +19,7 @@ import {
 import { DoctorCard } from './doctor-card.view';
 import { useDoctors } from './use-doctors.hook';
 
-import { CategoryScroll, DoctorsList, Filters } from './doctors-screen.styles';
+import { CategoryScroll, DoctorsList, Filters, SearchRow } from './doctors-screen.styles';
 
 export const DoctorsScreen = () => {
     const params = useLocalSearchParams<{ service?: string }>();
@@ -35,6 +36,10 @@ export const DoctorsScreen = () => {
     const result = useDoctors({ search, specializationId, serviceId });
     const filters = [{ id: undefined, name: 'Все' }, ...specializations];
 
+    const handleSelectSpecialization = (event: ChangeEvent<HTMLSelectElement>) => {
+        setSpecializationId(Number(event.target.value) || undefined);
+    };
+
     return (
         <Screen title="Наши врачи" isScrollable={false}>
             <DoctorsList
@@ -44,12 +49,30 @@ export const DoctorsScreen = () => {
                 keyboardShouldPersistTaps="handled"
                 ListHeaderComponent={
                     <Filters>
-                        <Field
-                            label="Поиск врача"
-                            value={query}
-                            onChangeText={setQuery}
-                            placeholder="Имя или специализация"
-                        />
+                        <SearchRow>
+                            <View>
+                                <Field
+                                    label="Поиск врача"
+                                    value={query}
+                                    onChangeText={setQuery}
+                                    placeholder="Имя или специализация"
+                                />
+                            </View>
+                            {Platform.OS === 'web' && (
+                                <select
+                                    className="specialization-select"
+                                    aria-label="Специализация"
+                                    value={specializationId ?? ''}
+                                    onChange={handleSelectSpecialization}
+                                >
+                                    {filters.map((item) => (
+                                        <option key={item.id ?? 'all'} value={item.id ?? ''}>
+                                            {item.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            )}
+                        </SearchRow>
                         {!!serviceId && (
                             <View>
                                 <Typography variant="muted">

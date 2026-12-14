@@ -9,14 +9,20 @@ export const Filters = styled.View`
 `;
 
 export const DoctorsList = styled(FlatList<Doctor>).attrs({
+    dataSet: { layout: 'doctors-list' },
     contentContainerStyle: toStyleSheet(css`
         gap: 16px;
         padding-bottom: 16px;
     `),
 })``;
 
-export const CategoryScroll = styled.ScrollView.attrs({
+export const CategoryScroll = styled.ScrollView.attrs<{ dataSet: { layout: string } }>({
+    dataSet: { layout: 'specialization-scroll' },
     contentContainerStyle: toStyleSheet(css`
         gap: 8px;
     `),
+})``;
+
+export const SearchRow = styled.View.attrs<{ dataSet: { layout: string } }>({
+    dataSet: { layout: 'doctor-search' },
 })``;

@@ -10,6 +10,8 @@ import { subscribeSessionExpiration } from '$services/session.service';
 import { authErrorAtom, expireAuthAtom, initializeAuthAtom, sessionAtom } from '$store/auth.store';
 import { loadClinicAtom } from '$store/clinic.store';
 
+import '../responsive.css';
+
 const THEME = {
     ...DefaultTheme,
     colors: {
