@@ -100,3 +100,38 @@ export type CreateAppointmentData = {
     comment?: string;
     consent: true;
 };
+
+export type Session = {
+    token: string;
+    expiresAt: string;
+};
+
+export type SessionInfo = {
+    expiresAt: string;
+    user: User;
+};
+
+export type AuthResponse = Session & {
+    user: User;
+};
+
+export type Credentials = {
+    phone: string;
+    password: string;
+};
+
+export type Registration = Credentials & {
+    fullName: string;
+};
+
+export type AuthInput = {
+    mode: 'login' | 'register';
+    fullName: string;
+    phone: string;
+    password: string;
+};
+
+export type PasswordInput = {
+    currentPassword: string;
+    newPassword: string;
+};

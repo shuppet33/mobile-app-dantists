@@ -14,6 +14,8 @@ type FieldProps = {
     keyboardType?: TextInputProps['keyboardType'];
     autoComplete?: TextInputProps['autoComplete'];
     isMultiline?: boolean;
+    secureTextEntry?: boolean;
+    autoCapitalize?: TextInputProps['autoCapitalize'];
 };
 
 export const Field = ({ label, error, isMultiline = false, ...input }: FieldProps) => (

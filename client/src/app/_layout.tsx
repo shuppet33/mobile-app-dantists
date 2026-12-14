@@ -2,12 +2,13 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useSetAtom } from 'jotai';
+import { useAtomValue, useSetAtom } from 'jotai';
 
+import { Feedback } from '$components/feedback/feedback.view';
 import { COLORS } from '$constants/colors.constants';
-import { loadAppointmentsAtom } from '$store/appointments.store';
+import { subscribeSessionExpiration } from '$services/session.service';
+import { authErrorAtom, expireAuthAtom, initializeAuthAtom, sessionAtom } from '$store/auth.store';
 import { loadClinicAtom } from '$store/clinic.store';
-import { loadProfileAtom } from '$store/profile.store';
 
 const THEME = {
     ...DefaultTheme,
@@ -22,18 +23,27 @@ const THEME = {
 };
 
 const RootLayout = () => {
-    const loadProfile = useSetAtom(loadProfileAtom);
-    const loadAppointments = useSetAtom(loadAppointmentsAtom);
+    const initializeAuth = useSetAtom(initializeAuthAtom);
+    const expireAuth = useSetAtom(expireAuthAtom);
+    const authError = useAtomValue(authErrorAtom);
+    const session = useAtomValue(sessionAtom);
     const loadClinic = useSetAtom(loadClinicAtom);
 
     useEffect(() => {
-        void Promise.all([loadProfile(), loadAppointments(), loadClinic()]);
-    }, [loadProfile, loadAppointments, loadClinic]);
+        const unsubscribe = subscribeSessionExpiration(() => expireAuth());
+        void initializeAuth();
+        void loadClinic();
+
+        return unsubscribe;
+    }, [initializeAuth, expireAuth, loadClinic]);
 
     return (
         <SafeAreaProvider>
             <ThemeProvider value={THEME}>
                 <StatusBar style="dark" />
+                {!session && !!authError && (
+                    <Feedback message={authError} onRetry={() => void initializeAuth()} />
+                )}
                 <Stack screenOptions={{ headerShown: false }} />
             </ThemeProvider>
         </SafeAreaProvider>

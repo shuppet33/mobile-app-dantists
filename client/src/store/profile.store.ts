@@ -1,6 +1,7 @@
 import { atom } from 'jotai';
 
 import type { Profile, ProfileInput } from '$services/clinic.types';
+import { getSessionToken } from '$services/session.service';
 import { getProfile, updateProfile } from '$services/users.service';
 import { getErrorMessage } from '$utils/validation.utils';
 
@@ -19,6 +20,9 @@ export const loadProfileAtom = atom(null, (get, set, shouldReload = false) => {
 
     if (pendingRequest && !shouldReload) return pendingRequest;
 
+    const token = getSessionToken();
+    if (!token) return Promise.resolve();
+
     const requestVersion = get(profileRequestVersionAtom) + 1;
     set(profileRequestVersionAtom, requestVersion);
 
@@ -29,15 +33,16 @@ export const loadProfileAtom = atom(null, (get, set, shouldReload = false) => {
         try {
             const profile = await getProfile();
 
-            if (get(profileRequestVersionAtom) !== requestVersion) return;
+            if (get(profileRequestVersionAtom) !== requestVersion || getSessionToken() !== token)
+                return;
 
             set(profileAtom, profile);
         } catch (error) {
-            if (get(profileRequestVersionAtom) === requestVersion) {
+            if (get(profileRequestVersionAtom) === requestVersion && getSessionToken() === token) {
                 set(profileErrorAtom, getErrorMessage(error));
             }
         } finally {
-            if (get(profileRequestVersionAtom) === requestVersion) {
+            if (get(profileRequestVersionAtom) === requestVersion && getSessionToken() === token) {
                 set(isProfileLoadingAtom, false);
                 set(profileRequestAtom, null);
             }
@@ -50,6 +55,17 @@ export const loadProfileAtom = atom(null, (get, set, shouldReload = false) => {
 });
 
 export const updateProfileAtom = atom(null, async (_get, set, profile: ProfileInput) => {
+    const token = getSessionToken();
+    if (!token) throw new Error('Дождитесь загрузки сессии');
     await updateProfile(profile);
+    if (getSessionToken() !== token) throw new Error('Сессия изменилась');
     await set(loadProfileAtom, true);
+});
+
+export const resetProfileAtom = atom(null, (get, set, error: string = '') => {
+    set(profileRequestVersionAtom, get(profileRequestVersionAtom) + 1);
+    set(profileRequestAtom, null);
+    set(profileAtom, null);
+    set(profileErrorAtom, error);
+    set(isProfileLoadingAtom, false);
 });

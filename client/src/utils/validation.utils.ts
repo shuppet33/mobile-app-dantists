@@ -22,3 +22,10 @@ export const validatePhone = (phone: string): string => {
 
 export const getErrorMessage = (error: unknown): string =>
     error instanceof Error ? error.message : 'Не удалось выполнить действие. Попробуйте снова.';
+
+export const validatePassword = (password: string): string => {
+    if (password.length < 8) return 'Пароль должен содержать не менее 8 символов';
+    if (password.length > 72) return 'Пароль слишком длинный: максимум 72 байта';
+
+    return '';
+};

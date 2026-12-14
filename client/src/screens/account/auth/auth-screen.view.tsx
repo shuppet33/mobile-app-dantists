@@ -1,62 +1,64 @@
-import { useState } from 'react';
-import { router } from 'expo-router';
-import { useAtomValue } from 'jotai';
+import { router, useLocalSearchParams } from 'expo-router';
 
 import { Card } from '$components/cards/card.view';
 import { Button } from '$components/controls/button.view';
 import { Field } from '$components/controls/field.view';
-import { Dialog } from '$components/feedback/dialog.view';
 import { Screen } from '$components/layout/screen.view';
 import { Typography } from '$components/text/typography.view';
-import { profileAtom } from '$store/profile.store';
-import { validatePhone } from '$utils/validation.utils';
+
+import { useAuthForm } from './use-auth-form.hook';
 
 export const AuthScreen = () => {
-    const profile = useAtomValue(profileAtom);
-    const [phone, setPhone] = useState(profile?.phone ?? '+7');
-    const [hasSubmitted, setHasSubmitted] = useState(false);
-    const [isNoticeVisible, setIsNoticeVisible] = useState(false);
-
-    const handleUnavailable = () => {
-        setIsNoticeVisible(true);
-    };
-
-    const handleGetCode = () => {
-        setHasSubmitted(true);
-        if (validatePhone(phone)) return;
-        handleUnavailable();
-    };
-
-    const handleContinue = () => (router.canGoBack() ? router.back() : router.replace('/home'));
+    const params = useLocalSearchParams<{ mode?: string }>();
+    const form = useAuthForm(params.mode === 'register' ? 'register' : 'login');
+    const title = form.isRegistration ? 'Регистрация' : 'Вход в аккаунт';
+    const handleContinue = () => router.replace('/home');
 
     return (
-        <Screen title="Вход в аккаунт" hasBack>
+        <Screen title={title} hasBack>
             <Card isAccent>
                 <Typography variant="heading">Ваши записи всегда рядом</Typography>
                 <Typography variant="muted">
-                    Подключите аккаунт, чтобы просматривать записи с разных устройств.
+                    Войдите в аккаунт, чтобы просматривать записи с разных устройств. При
+                    регистрации записи гостя сохранятся.
                 </Typography>
             </Card>
+            {form.isRegistration && (
+                <Field
+                    label="Фамилия, имя, отчество"
+                    value={form.fullName}
+                    onChangeText={form.setFullName}
+                    autoComplete="name"
+                />
+            )}
             <Field
                 label="Номер телефона"
-                value={phone}
-                onChangeText={setPhone}
+                value={form.phone}
+                onChangeText={form.setPhone}
                 keyboardType="phone-pad"
                 autoComplete="tel"
-                error={hasSubmitted ? validatePhone(phone) : ''}
             />
-            <Button title="Получить код" onPress={handleGetCode} />
-            <Typography variant="muted">или</Typography>
-            <Button title="Войти через VK ID" isSecondary onPress={handleUnavailable} />
-            <Button title="Войти через Google" isSecondary onPress={handleUnavailable} />
-            <Button title="Войти через Яндекс ID" isSecondary onPress={handleUnavailable} />
-            <Button title="Продолжить без входа" isSecondary onPress={handleContinue} />
-            <Dialog
-                title="Скоро появится"
-                message="Вход в аккаунт будет доступен после подключения серверной части. Ваши записи остаются на этом устройстве."
-                isVisible={isNoticeVisible}
-                onClose={() => setIsNoticeVisible(false)}
+            <Field
+                label="Пароль"
+                value={form.password}
+                onChangeText={form.setPassword}
+                secureTextEntry
+                autoCapitalize="none"
+                autoComplete={form.isRegistration ? 'new-password' : 'current-password'}
             />
+            {!!form.error && <Typography variant="error">{form.error}</Typography>}
+            <Button
+                title={form.isSaving ? 'Подождите…' : title}
+                isDisabled={form.isDisabled}
+                onPress={() => void form.handleSubmit()}
+            />
+            <Button
+                title={form.isRegistration ? 'Уже есть аккаунт? Войти' : 'Создать аккаунт'}
+                isSecondary
+                isDisabled={form.isSaving}
+                onPress={form.handleChangeMode}
+            />
+            <Button title="Продолжить как гость" isSecondary onPress={handleContinue} />
         </Screen>
     );
 };

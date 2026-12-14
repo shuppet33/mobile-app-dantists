@@ -6,6 +6,7 @@ import {
     getAppointments,
 } from '$services/appointments.service';
 import type { Appointment, CreateAppointmentData } from '$services/clinic.types';
+import { getSessionToken } from '$services/session.service';
 import { getErrorMessage } from '$utils/validation.utils';
 
 import { loadProfileAtom } from './profile.store';
@@ -25,6 +26,9 @@ export const loadAppointmentsAtom = atom(null, (get, set, shouldReload = false) 
 
     if (pendingRequest && !shouldReload) return pendingRequest;
 
+    const token = getSessionToken();
+    if (!token) return Promise.resolve();
+
     const requestVersion = get(appointmentsRequestVersionAtom) + 1;
     set(appointmentsRequestVersionAtom, requestVersion);
 
@@ -35,15 +39,25 @@ export const loadAppointmentsAtom = atom(null, (get, set, shouldReload = false) 
         try {
             const appointments = await getAppointments();
 
-            if (get(appointmentsRequestVersionAtom) !== requestVersion) return;
+            if (
+                get(appointmentsRequestVersionAtom) !== requestVersion ||
+                getSessionToken() !== token
+            )
+                return;
 
             set(appointmentsAtom, appointments);
         } catch (error) {
-            if (get(appointmentsRequestVersionAtom) === requestVersion) {
+            if (
+                get(appointmentsRequestVersionAtom) === requestVersion &&
+                getSessionToken() === token
+            ) {
                 set(appointmentsErrorAtom, getErrorMessage(error));
             }
         } finally {
-            if (get(appointmentsRequestVersionAtom) === requestVersion) {
+            if (
+                get(appointmentsRequestVersionAtom) === requestVersion &&
+                getSessionToken() === token
+            ) {
                 set(isAppointmentsLoadingAtom, false);
                 set(appointmentsRequestAtom, null);
             }
@@ -56,7 +70,10 @@ export const loadAppointmentsAtom = atom(null, (get, set, shouldReload = false) 
 });
 
 export const createAppointmentAtom = atom(null, async (get, set, input: CreateAppointmentData) => {
+    const token = getSessionToken();
+    if (!token) throw new Error('Дождитесь загрузки сессии');
     const appointment = await createAppointment(input);
+    if (getSessionToken() !== token) throw new Error('Сессия изменилась. Проверьте список записей');
     set(appointmentsAtom, [...get(appointmentsAtom), appointment]);
 
     await Promise.all([set(loadProfileAtom, true), set(loadAppointmentsAtom, true)]);
@@ -65,6 +82,17 @@ export const createAppointmentAtom = atom(null, async (get, set, input: CreateAp
 });
 
 export const cancelAppointmentAtom = atom(null, async (_get, set, id: number) => {
+    const token = getSessionToken();
+    if (!token) throw new Error('Дождитесь загрузки сессии');
     await cancelAppointment(id);
+    if (getSessionToken() !== token) return;
     await set(loadAppointmentsAtom, true);
+});
+
+export const resetAppointmentsAtom = atom(null, (get, set, error: string = '') => {
+    set(appointmentsRequestVersionAtom, get(appointmentsRequestVersionAtom) + 1);
+    set(appointmentsRequestAtom, null);
+    set(appointmentsAtom, []);
+    set(appointmentsErrorAtom, error);
+    set(isAppointmentsLoadingAtom, false);
 });
