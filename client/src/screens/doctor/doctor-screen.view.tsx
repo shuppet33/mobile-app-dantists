@@ -11,7 +11,14 @@ import { formatSlotTime, getDays } from '$utils/date.utils';
 import { useDoctor } from './use-doctor-services.hook';
 import { useSchedule } from './use-schedule.hook';
 
-import { DateOption, DateScroll, DoctorIdentity, TimeOption, Times } from './doctor-screen.styles';
+import {
+    DateOption,
+    DateScroll,
+    DoctorIdentity,
+    ScheduleSection,
+    TimeOption,
+    Times,
+} from './doctor-screen.styles';
 
 export const DoctorScreen = () => {
     const params = useLocalSearchParams<{
@@ -72,56 +79,59 @@ export const DoctorScreen = () => {
                 <Typography variant="muted">{serviceNames}</Typography>
             </Card>
 
-            <Typography variant="heading">Выберите дату</Typography>
+            <ScheduleSection>
+                <Typography variant="heading">Выберите дату</Typography>
 
-            <DateScroll horizontal showsHorizontalScrollIndicator={false}>
-                {getDays().map((date) => {
-                    const label = new Date(date + 'T12:00:00').toLocaleDateString('ru-RU', {
-                        weekday: 'short',
-                        day: 'numeric',
-                        month: 'short',
-                    });
+                <DateScroll horizontal showsHorizontalScrollIndicator={false}>
+                    {getDays().map((date) => {
+                        const label = new Date(date + 'T12:00:00').toLocaleDateString('ru-RU', {
+                            weekday: 'short',
+                            day: 'numeric',
+                            month: 'short',
+                        });
 
-                    return (
-                        <DateOption key={date}>
+                        return (
+                            <DateOption key={date}>
+                                <Button
+                                    title={label}
+                                    isSelected={schedule.date === date}
+                                    isSecondary={schedule.date !== date}
+                                    onPress={() => schedule.handleSelectDate(date)}
+                                />
+                            </DateOption>
+                        );
+                    })}
+                </DateScroll>
+
+                <Typography variant="heading">Свободное время</Typography>
+
+                {schedule.isLoading && <Feedback isLoading message="Проверяем расписание…" />}
+
+                {!!schedule.error && <Feedback message={schedule.error} />}
+
+                {!schedule.isLoading && !schedule.error && !schedule.slots.length && (
+                    <Typography variant="muted">
+                        В этот день приёма нет. Выберите другую дату.
+                    </Typography>
+                )}
+
+                <Times>
+                    {schedule.slots.map((slot) => (
+                        <TimeOption key={slot.id}>
                             <Button
-                                title={label}
-                                isSelected={schedule.date === date}
-                                isSecondary={schedule.date !== date}
-                                onPress={() => schedule.handleSelectDate(date)}
+                                title={
+                                    formatSlotTime(slot.startAt) +
+                                    (slot.available ? '' : ' · занято')
+                                }
+                                isDisabled={schedule.isLoading || !slot.available}
+                                isSelected={schedule.slotId === slot.id}
+                                isSecondary={schedule.slotId !== slot.id}
+                                onPress={() => schedule.setSlotId(slot.id)}
                             />
-                        </DateOption>
-                    );
-                })}
-            </DateScroll>
-
-            <Typography variant="heading">Свободное время</Typography>
-
-            {schedule.isLoading && <Feedback isLoading message="Проверяем расписание…" />}
-
-            {!!schedule.error && <Feedback message={schedule.error} />}
-
-            {!schedule.isLoading && !schedule.error && !schedule.slots.length && (
-                <Typography variant="muted">
-                    В этот день приёма нет. Выберите другую дату.
-                </Typography>
-            )}
-
-            <Times>
-                {schedule.slots.map((slot) => (
-                    <TimeOption key={slot.id}>
-                        <Button
-                            title={
-                                formatSlotTime(slot.startAt) + (slot.available ? '' : ' · занято')
-                            }
-                            isDisabled={schedule.isLoading || !slot.available}
-                            isSelected={schedule.slotId === slot.id}
-                            isSecondary={schedule.slotId !== slot.id}
-                            onPress={() => schedule.setSlotId(slot.id)}
-                        />
-                    </TimeOption>
-                ))}
-            </Times>
+                        </TimeOption>
+                    ))}
+                </Times>
+            </ScheduleSection>
 
             <Button title="Записаться" isDisabled={!schedule.canBook} onPress={handleBook} />
         </Screen>

@@ -4,7 +4,7 @@ import { Typography } from '$components/text/typography.view';
 import type { DoctorService, Slot } from '$services/clinic.types';
 import { formatSlotTime } from '$utils/date.utils';
 
-import { ServiceList } from './booking-screen.styles';
+import { ServiceList, SlotItem, SlotsGrid } from './booking-screen.styles';
 
 type BookingOptionsProps = {
     services: DoctorService[];
@@ -48,17 +48,21 @@ export const BookingOptions = ({
                 Выбранное время недоступно для этой услуги. Выберите другой интервал ниже.
             </Typography>
         )}
-        {doctorServiceId &&
-            slots
-                .filter((slot) => slot.available)
-                .map((slot) => (
-                    <Button
-                        key={slot.id}
-                        title={formatSlotTime(slot.startAt)}
-                        isSelected={slotId === slot.id}
-                        isSecondary={slotId !== slot.id}
-                        onPress={() => onSelectSlot(slot.id)}
-                    />
-                ))}
+        {!!doctorServiceId && (
+            <SlotsGrid>
+                {slots
+                    .filter((slot) => slot.available)
+                    .map((slot) => (
+                        <SlotItem key={slot.id}>
+                            <Button
+                                title={formatSlotTime(slot.startAt)}
+                                isSelected={slotId === slot.id}
+                                isSecondary={slotId !== slot.id}
+                                onPress={() => onSelectSlot(slot.id)}
+                            />
+                        </SlotItem>
+                    ))}
+            </SlotsGrid>
+        )}
     </ServiceList>
 );

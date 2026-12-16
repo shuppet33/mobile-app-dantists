@@ -44,7 +44,10 @@ export const DoctorCard = ({ doctor }: DoctorCardProps) => {
                 </DoctorInfo>
             </DoctorIdentity>
 
-            <Typography variant="caption">Ближайший приём: {availability}</Typography>
+            <Typography variant="caption">
+                Ближайший приём: {'\n'}
+                {availability}{' '}
+            </Typography>
 
             <Button title="Подробнее" isSecondary onPress={handleOpenDoctor} />
         </Card>

@@ -17,13 +17,21 @@ export const Times = styled.View`
 `;
 
 export const TimeOption = styled.View`
-    width: 30%;
+    width: 15%;
     flex-grow: 1;
-    min-width: 90px;
+    max-width: 105px;
 `;
 
 export const DateScroll = styled.ScrollView.attrs({
     contentContainerStyle: toStyleSheet(css`
         gap: 10px;
     `),
-})``;
+})`
+    flex-grow: 0;
+    flex-shrink: 0;
+`;
+
+export const ScheduleSection = styled.View`
+    gap: 16px;
+    min-width: 0px;
+`;

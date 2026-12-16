@@ -17,3 +17,13 @@ export const ConsentText = styled.View`
     flex-shrink: 1;
     flex-basis: 0px;
 `;
+
+export const SlotsGrid = styled.View`
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+`;
+
+export const SlotItem = styled.View`
+    width: 15%;
+`;
