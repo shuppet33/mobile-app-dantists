@@ -34,6 +34,7 @@ export const AppointmentCard = ({
             <Typography variant="heading">{appointment.doctor.fullName}</Typography>
             <Typography variant="muted">{appointment.doctor.specialization}</Typography>
             <Typography>{appointment.service.name}</Typography>
+            <Typography>Пациент: {appointment.patientName}</Typography>
             <Typography variant="muted">Кабинет № {appointment.doctor.officeNumber}</Typography>
             <Typography variant="muted">{CLINIC_ADDRESS}</Typography>
             {onCancel && canCancel && (
