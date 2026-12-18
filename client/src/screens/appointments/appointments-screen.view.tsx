@@ -13,6 +13,7 @@ import {
     isAppointmentsLoadingAtom,
     loadAppointmentsAtom,
 } from '$store/appointments.store';
+import { isAuthInitializingAtom } from '$store/auth.store';
 import { profileAtom } from '$store/profile.store';
 
 import { useAppointments } from './use-appointments.hook';
@@ -21,7 +22,9 @@ import { TabOption, Tabs } from './appointments-screen.styles';
 
 export const AppointmentsScreen = () => {
     const profile = useAtomValue(profileAtom);
-    const isLoading = useAtomValue(isAppointmentsLoadingAtom);
+    const isAppointmentsLoading = useAtomValue(isAppointmentsLoadingAtom);
+    const isAuthInitializing = useAtomValue(isAuthInitializingAtom);
+    const isLoading = isAppointmentsLoading || isAuthInitializing;
     const error = useAtomValue(appointmentsErrorAtom);
     const refresh = useSetAtom(loadAppointmentsAtom);
     const {
@@ -55,10 +58,10 @@ export const AppointmentsScreen = () => {
                     />
                 </TabOption>
             </Tabs>
-            {isLoading && <Feedback isLoading />}
-            {!!error && <Feedback message={error} onRetry={() => void refresh()} />}
+            {isLoading && <Feedback isLoading message="Загружаем записи…" />}
+            {!isLoading && !!error && <Feedback message={error} onRetry={() => void refresh()} />}
             {!!actionError && <Typography variant="error">{actionError}</Typography>}
-            {!isLoading && visibleAppointments.length === 0 && (
+            {!isLoading && !error && visibleAppointments.length === 0 && (
                 <Card>
                     <Typography variant="heading">
                         {isHistory ? 'История пока пуста' : 'У вас пока нет записей'}
@@ -69,17 +72,18 @@ export const AppointmentsScreen = () => {
                     <Button title="Записаться на приём" onPress={() => router.push('/doctors')} />
                 </Card>
             )}
-            {visibleAppointments.map((appointment) => (
-                <AppointmentCard
-                    key={appointment.id}
-                    appointment={appointment}
-                    isCancelling={cancellingId === appointment.id}
-                    onCancel={
-                        isHistory ? undefined : () => setPendingCancellationId(appointment.id)
-                    }
-                />
-            ))}
-            {profile?.isGuest && (
+            {!isLoading &&
+                visibleAppointments.map((appointment) => (
+                    <AppointmentCard
+                        key={appointment.id}
+                        appointment={appointment}
+                        isCancelling={cancellingId === appointment.id}
+                        onCancel={
+                            isHistory ? undefined : () => setPendingCancellationId(appointment.id)
+                        }
+                    />
+                ))}
+            {!isLoading && profile?.isGuest && (
                 <Card isAccent>
                     <Typography variant="heading">Не потеряйте свои записи</Typography>
                     <Typography variant="muted">

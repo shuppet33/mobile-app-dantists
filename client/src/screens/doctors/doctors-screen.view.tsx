@@ -34,6 +34,7 @@ export const DoctorsScreen = () => {
     const service = services.find((item) => item.id === serviceId);
     const search = query.trim();
     const result = useDoctors({ search, specializationId, serviceId });
+    const isDoctorsLoading = isLoading || result.isLoading;
     const filters = [{ id: undefined, name: 'Все' }, ...specializations];
 
     const handleSelectSpecialization = (event: ChangeEvent<HTMLSelectElement>) => {
@@ -43,7 +44,7 @@ export const DoctorsScreen = () => {
     return (
         <Screen title="Наши врачи" isScrollable={false}>
             <DoctorsList
-                data={result.doctors}
+                data={isDoctorsLoading ? [] : result.doctors}
                 keyExtractor={(doctor) => String(doctor.id)}
                 renderItem={({ item }) => <DoctorCard doctor={item} />}
                 keyboardShouldPersistTaps="handled"
@@ -100,10 +101,10 @@ export const DoctorsScreen = () => {
                 }
                 ListEmptyComponent={
                     <Feedback
-                        isLoading={isLoading || result.isLoading}
-                        onRetry={result.retry}
+                        isLoading={isDoctorsLoading}
+                        onRetry={isDoctorsLoading ? undefined : result.retry}
                         message={
-                            isLoading || result.isLoading
+                            isDoctorsLoading
                                 ? 'Загружаем врачей…'
                                 : error ||
                                   result.error ||
